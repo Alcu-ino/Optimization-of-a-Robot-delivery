@@ -19,8 +19,6 @@
 PROJECT_DIR = fileparts(mfilename('fullpath'));
 DIR_ANALISI = fullfile(PROJECT_DIR, 'analisi');
 
-%DIR_SENS    = fullfile(DIR_ANALISI, 'sensitivita');
-
 if isempty(PROJECT_DIR), PROJECT_DIR = pwd; end     % esecuzione a sezioni
 addpath(fullfile(pwd, 'analisi'));
 addpath(fullfile(pwd, 'funzioni'));
@@ -101,10 +99,10 @@ disp(riepilogo);
 
 %% 5. GRAFICI
 if MOSTRA_GRAFICI
-    fileGrafici = fullfile(DIR_SENS, 'analisi.m');
+    fileGrafici = fullfile(DIR_ANALISI, 'analisi.m');
     if isfile(fileGrafici)
         run(fileGrafici);
     else
-        warning("analisi.m non trovato in %s.", DIR_SENS);
+        warning("analisi.m non trovato in %s.", DIR_ANALISI);
     end
 end

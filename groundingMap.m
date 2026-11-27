@@ -42,6 +42,8 @@ nEnt = size(ENTRATE,1);
 nomi = ["O";"N"+string(1:nEnt-1)'];
 EuristicaGradoEntrate = zeros(nEnt,1);
 
+addpath(fullfile(baseDir, 'funzioni'));
+
 %% ---------- LETTURA DEI NODI OSM ---------------------------------------
 txt  = fileread(filename);
 ntok = regexp(txt, '<node id="(\d+)"[^>]*? lat="(-?\d+\.?\d*)" lon="(-?\d+\.?\d*)"', 'tokens');
