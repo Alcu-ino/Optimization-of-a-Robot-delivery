@@ -9,17 +9,6 @@
 %  Sostituisce sia groundingMap.m sia stochasticGroundingMap.m:
 %  la variante robusta si attiva con USA_ROBUSTO = true.
 %
-%  CORREZIONI:
-%   - Seme fisso per i costi casuali: due esecuzioni danno gli stessi dati.
-%   - Percorso del file OSM relativo alla cartella dello script
-%     (prima: pwd in un file, percorso assoluto nell'altro).
-%   - Il grafo usa solo le <way> con tag "highway": prima entravano anche
-%     edifici, recinzioni ecc., e un'entrata poteva essere agganciata a un
-%     nodo non collegato alla rete percorribile.
-%   - Le entrate sono agganciate al nodo piu' vicino della componente
-%     connessa principale; avviso se l'aggancio e' lontano o se due
-%     entrate finiscono sullo stesso nodo.
-%   - Controllo finale: tutte le coppie di entrate devono avere un arco.
 %  =======================================================================
 
 %% ---------- PARAMETRI --------------------------------------------------
