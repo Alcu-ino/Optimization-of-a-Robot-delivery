@@ -22,7 +22,7 @@ Il progetto è composto da **due catene di script MATLAB**, che si passano i dat
 flowchart LR
     G["<b>groundingMap.m</b><br/>mappa in archi fisici"]
     M["<b>main.m</b><br/>TEN, .dat, CPLEX"]
-    L["<b>lancia_analisi.m</b><br/>esegue gli script"]
+    L["<b>lancia_sensitivita.m</b><br/>esegue gli script"]
     A["<b>analisi.m</b><br/>grafici e frontiere"]
 
     OSM[("<b>lib/export.osm</b><br/>mappa OSM del campus")]
@@ -74,7 +74,14 @@ flowchart LR
 - **MATLAB** con Mapping Toolbox (`wgs84Ellipsoid`, `distance`, `readgeotable`, `geoplot`) e tipo `dictionary` (R2022b o successivo).
 - **AMPL** con l'API per MATLAB (classi `com.ampl.AMPL`) e solver **CPLEX**.
 - Variabile d'ambiente `AMPL_HOME` con la cartella di installazione di AMPL. Se manca, gli script usano un percorso predefinito locale.
-- Sistema Linux o macOS per gli script di analisi, che creano la cartella di uscita con `mkdir -p`.
+- **API di AMPL per MATLAB installata e attivata**: gli script creano oggetti `com.ampl.AMPL`, quindi il file `.jar` dell'API deve essere nel percorso Java di MATLAB. Va eseguito una volta lo script di installazione (`setUp`) del pacchetto API; impostare `AMPL_HOME` da solo non basta.
+- **Licenza CPLEX completa o accademica**: il modello conta circa 60 000 variabili e 75 000 vincoli, oltre i limiti delle versioni di prova di AMPL e CPLEX.
+- Sistema Linux o macOS: gli script `.run` creano le cartelle con `mkdir -p` e usano percorsi con `/`.
+
+### Avvio
+
+1. Impostare `AMPL_HOME` (ad esempio in `~/.bashrc` o `~/.zshrc`, oppure in MATLAB con `setenv('AMPL_HOME', '/percorso/di/ampl')`). Se manca, gli script usano un percorso predefinito della macchina di sviluppo, che altrove non esiste.
+2. In MATLAB, **impostare come cartella corrente la cartella principale del progetto** e lanciare gli script da lì. `analisi/analisi.m` e `analisi/scalabilita/grafici_scalabilita.m` costruiscono i percorsi a partire da `pwd`.
 
 ## Struttura del repository
 
@@ -84,9 +91,9 @@ Optimization-of-a-Robot-delivery/
 |-- main.m                  # 2. TEN, controlli sui dati, scrittura .dat, risoluzione, risultati
 |-- Ampl_Main.mod           # modello MILP (unico, usato da entrambe le catene)
 |-- archi_temp.dat          # dati generati da main.m
-|-- lancia_analisi.m        # 3. esegue gli script AMPL di analisi
+|-- lancia_sensitivita.m    # 3. esegue gli script AMPL di sensitività e Pareto
 |-- lancia_scalabilita.m    # catena di scalabilità: dati, controlli, lancio dei .run
-|-- grafici_scalabilita.m   # grafici di tempo e gap della scalabilità
+|-- stochasticGroundingMap.m     # versione precedente del grounding robusto, non più usata
 |-- funzioni/
 |   |-- NodiSpaceTime.m           # nodi (luogo, slot) dagli orari di apertura
 |   |-- ArchiSpaceTime.m          # archi di movimento e di attesa
@@ -96,21 +103,26 @@ Optimization-of-a-Robot-delivery/
 |   |-- amplNode.m                # "N1:4" -> "N1_4" per AMPL
 |   |-- robustShortestPath.m      # cammino minimo robusto (Bertsimas-Sim)
 |   |-- TempoPercorrenzaTau.m     # non più richiamata
-|   `-- stochasticGroundingMap.m  # versione precedente del grounding robusto
+|   `-- archi_temp.dat            # copia residua, non usata
 |-- analisi/
 |   |-- analisi_sens_batteria.run        # sensitività alla capacità batteria
 |   |-- analisi_pareto_pesi_<A>_<B>.run  # 5 frontiere di Pareto a coppie
 |   |-- out_*.txt                        # risultati degli script
-|   `-- analisi.m           # 4. grafici di sensitività e frontiere
-`-- lib/
+|   |-- analisi.m           # 4. grafici di sensitività e frontiere
+|   `-- scalabilita/        # catena di scalabilità (dettaglio sotto)
+|-- lib/
     |-- export.osm              # mappa usata
     |-- campus.osm              # mappa alternativa, non usata
     `-- openstreetmap/          # libreria di terze parti, non usata
+`-- RELAZIONE/
+    |-- OptimizationOfARobotDelivery.pdf   # relazione
+    `-- Presentazione.pdf                  # slide
 ```
 
-File della catena di scalabilità:
+Contenuto di `analisi/scalabilita/`:
 
 ```text
+grafici_scalabilita.m        # grafici di tempo e gap
 scalabilita_clienti.run      # esperimento 1: numero di clienti
 scalabilita_pacchi.run       # esperimento 2: pacchi per cliente
 scalabilita_finestre.run     # esperimento 3: larghezza della finestra di consegna
@@ -131,7 +143,7 @@ Catena principale:
 ```matlab
 >> groundingMap     % crea nel workspace: nomi, archi
 >> main             % crea archi_temp.dat, risolve, mostra i risultati
->> lancia_analisi   % crea analisi/out_*.txt
+>> lancia_sensitivita% crea analisi/out_*.txt
 >> run('analisi/analisi.m')   % dalla cartella del progetto
 ```
 
@@ -146,7 +158,7 @@ Catena di scalabilità:
 |---|---|---|---|
 | 1. Grounding spaziale | `groundingMap.m` | `lib/export.osm`, coordinate delle entrate | variabili `nomi` (21 nomi) e `archi` (420 archi fisici con costo, energia e tempo per fascia); mappa con entrate e incroci; tabella dell'euristica sulle stazioni |
 | 2. TEN e risoluzione | `main.m` | `nomi`, `archi`, dati di pacchi, orari e finestre | `archi_temp.dat`; percorso, SOC, caricamenti e consegne a video; grafico del percorso |
-| 3. Analisi | `lancia_analisi.m` | `Ampl_Main.mod`, `archi_temp.dat` | `analisi/out_sens_batteria.txt`, `analisi/out_pareto_pesi_*.txt` |
+| 3. Analisi | `lancia_sensitivita.m` | `Ampl_Main.mod`, `archi_temp.dat` | `analisi/out_sens_batteria.txt`, `analisi/out_pareto_pesi_*.txt` |
 | 4. Grafici | `analisi/analisi.m` | file `out_*.txt` | figura con sensitività e frontiere dei punti non dominati |
 | Scalabilità | `lancia_scalabilita.m` | `nomi`, `archi`, `Ampl_Main.mod` | file `scal_*.dat`, `aperture/rete_k.dat`, `out_scal_*.txt`; grafici di tempo e gap |
 
@@ -176,7 +188,7 @@ Tempo ed energia dipendono dalla fascia oraria, che rappresenta l'affollamento d
 | Pomeriggio | 16–40 | 12:00–18:15 | 3 km/h | 40 Wh/km | 750 |
 | Sera | 41–47 | 18:15–20:00 | 5 km/h | 50 Wh/km | 1 250 |
 
-Le distanze fra entrate vanno da 58 a 840 m (media circa 350 m), quindi quasi tutti gli archi durano uno slot. Lo script conta inoltre quanti cammini ottimi passano per ciascun nodo: il conteggio è usato come euristica per collocare le stazioni di ricarica.
+Le distanze nominali fra entrate vanno da 58 a 840 m (media circa 350 m), quindi quasi tutti gli archi durano uno slot. Lo script conta inoltre quanti cammini ottimi passano per ciascun nodo: il conteggio è usato come euristica per collocare le stazioni di ricarica.
 
 ### Grounding temporale (`main.m`)
 
@@ -191,7 +203,7 @@ Prima di scrivere il `.dat`, `main.m` verifica la coerenza dei dati: nomi unici,
 
 ### Grounding robusto (Bertsimas e Sim)
 
-Si attiva con `USA_ROBUSTO = true` e usa `robustShortestPath`. Nel progetto è chiamato "stocastico", ma il metodo non usa distribuzioni di probabilità: è ottimizzazione robusta a incertezza limitata (*budgeted uncertainty*), del tutto deterministica.
+È attivo per impostazione predefinita (`USA_ROBUSTO = true`) e usa `robustShortestPath`. Nel progetto è chiamato "stocastico", ma il metodo non usa distribuzioni di probabilità: è ottimizzazione robusta a incertezza limitata (*budgeted uncertainty*), del tutto deterministica.
 
 - Ogni segmento e ha lunghezza nominale c_e e può allungarsi fino a c_e + d_e, con d_e = β c_e.
 - Al più Γ segmenti possono peggiorare contemporaneamente (Γ = 0: caso nominale; Γ pari al numero di segmenti: caso peggiore assoluto).
@@ -220,20 +232,21 @@ Il modello AMPL ricava luogo e slot dal nome del nodo dividendolo sul carattere 
 | `ENTRATE` | `groundingMap.m` | 21 coppie lat/lon | luoghi serviti; la prima è il deposito |
 | `velocita`, `consumoKm` | `groundingMap.m` | 4/3/5 km/h, 45/40/50 Wh/km | tempi ed energie per fascia |
 | `costoRange`, `SEME_COSTI` | `groundingMap.m` | 20–60, 42 | costi casuali riproducibili |
-| `USA_ROBUSTO`, `beta`, `Gamma` | `groundingMap.m` | `false`, 0,6, 3 | grounding robusto e suoi parametri |
+| `USA_ROBUSTO`, `beta`, `Gamma` | `groundingMap.m` | `true`, 2,0, 10 | grounding robusto e suoi parametri |
 | `SOLO_HIGHWAY`, `DIST_MAX_AGGANCIO` | `groundingMap.m` | `false`, 30 m | filtro delle way e soglia di avviso |
 | `T_MAX` | `main.m` | 47 | ultimo slot della griglia |
 | `CAP_BATTERIA`, `CAP_MAX_ROBOT`, `CONSUMO_PESO` | `main.m` | 1260 Wh, 10 kg, 0,003 Wh/kg | parametri del robot |
 | `TASSO_RICARICA`, `PENALE_MANCATA`, `PENALE_DOMINANTE` | `main.m` | 1260, 100 000, 1 | ricarica completa in uno slot e penali |
 | `pesiPacchi`, `pacco_destinatario`, `nodi_ricarica` | `main.m` | 19 pacchi, 8 clienti, `O`/`N11`/`N12` | istanza |
 | `orario_apertura`, `timeWindow` | `main.m` | una riga per luogo | orari e finestre di consegna |
-| `CPLEX_TIMELIMIT`, `CPLEX_MIPGAP` | `main.m` | 600 s, 1% | criteri di arresto del solver |
+| `CPLEX_TIMELIMIT`, `CPLEX_MIPGAP` | `main.m` | 1000 s, 0,1% | criteri di arresto del solver |
 | `w_costo` … `w_penale` | `Ampl_Main.mod` | 0,20 ciascuno | pesi dell'obiettivo |
-| `SEED` | `lancia_scalabilita.m` | — | ordine casuale dei clienti (`rng(SEED)`, `randperm`) |
-| `APERTURA_COMUNE` | `lancia_scalabilita.m` | 10:00–14:00 | orario di apertura comune di partenza |
-| `GAP_STOP` | script di scalabilità | 0,05 | gap oltre il quale un esperimento si arresta |
+| `SEED` | `lancia_scalabilita.m` | 1 | ordine casuale dei clienti (`rng(SEED)`, `randperm`) |
+| `TW_INIZIO`, `TW_ORE_BASE` | `lancia_scalabilita.m` | slot 8, 1 h | finestra di consegna di base (10:00–11:00) |
+| `APERTURA_COMUNE` | `lancia_scalabilita.m` | slot [8 24] | orario di apertura comune di partenza (10:00–14:00) |
+| `GAP_STOP` | `lancia_scalabilita.m` | 0,05 | gap oltre il quale un esperimento si arresta (passato ai `.run` in `scal_param.dat`) |
 
-I risultati riportati nella relazione per il confronto nominale/robusto sono stati ottenuti con Γ = 10, β = 2, limite di 1000 s e mipgap dello 0,1%. Con Γ = 3 e β = 0,6 la soluzione coincide con quella nominale.
+Per il caso nominale basta impostare `USA_ROBUSTO = false` in `groundingMap.m`. Con Γ = 3 e β = 0,6 la soluzione coincide con quella nominale. Gli script di sensitività, Pareto e scalabilità impostano da sé i propri limiti di CPLEX nei `.run` (400–600 s).
 
 ## Risoluzione e lettura dei risultati
 
