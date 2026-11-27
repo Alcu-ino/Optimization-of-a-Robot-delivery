@@ -332,3 +332,7 @@ Colonne dei file `out_scal_*.txt`:
 ## Dimensione del modello
 
 Nell'istanza di riferimento (21 luoghi, 48 slot, 8 clienti, 19 pacchi) il MILP conta **59 873 variabili** (56 679 binarie) e **75 397 vincoli**. Le variabili di flusso dei pacchi `y` pesano per il 90% delle variabili; numero di pacchi e dimensione della rete determinano la taglia del modello, che cresce come O(N²T|P|).
+
+## AMPL_HOME
+
+Correggere negli script eseguiti la variabile AMPL_HOME con la propria AMPL_HOME dopo aver effettuato il corretto setup del tool.
